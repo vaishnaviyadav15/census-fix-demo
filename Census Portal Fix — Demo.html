@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Census Portal Fix — Demo</title>
+<style>
+:root{
+  --bg:#f3f4f1; --card:#ffffff; --text:#1c1b19; --muted:#6b6862;
+  --saffron:#ff9933; --green:#138808; --navy:#0b3d91; --danger:#b91c1c;
+  --border:#dedcd4; --chip:#eceae3;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121210; --card:#1c1b18; --text:#f1efe9; --muted:#a39d8e;
+    --saffron:#ff9933; --green:#2fbf4f; --navy:#5d8fd6; --danger:#f87171;
+    --border:#34322a; --chip:#262419;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--navy);}
+.gov-bar{height:4px;background:linear-gradient(90deg,var(--saffron),#fff 50%,var(--green));}
+.header{background:var(--navy);color:#fff;padding:14px 16px calc(14px);display:flex;align-items:center;gap:10px;}
+.header .emblem{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.header .ttl{line-height:1.25;}
+.header .ttl b{font-size:.95rem;display:block;}
+.header .ttl span{font-size:.72rem;opacity:.8;}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px;}
+.badge{display:inline-block;font-size:.68rem;letter-spacing:.03em;background:var(--chip);color:var(--muted);padding:3px 9px;border-radius:999px;margin-bottom:10px;}
+h1{font-size:1.25rem;margin:4px 0 2px;}
+.sub{color:var(--muted);font-size:.88rem;margin:0 0 20px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px;}
+.card h3{margin:0 0 10px;font-size:.95rem;}
+.meter{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);margin-bottom:6px;}
+.bar{height:6px;border-radius:4px;background:var(--chip);overflow:hidden;}
+.bar-fill{height:100%;background:var(--saffron);width:40%;transition:width .4s;}
+.toggle-row{display:flex;gap:8px;margin-bottom:16px;}
+.toggle-btn{flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--chip);color:var(--text);font-family:inherit;font-size:.85rem;cursor:pointer;}
+.toggle-btn.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.progress-steps{display:flex;gap:4px;margin-bottom:14px;}
+.progress-steps i{flex:1;height:4px;border-radius:3px;background:var(--chip);}
+.progress-steps i.done{background:var(--green);}
+label{display:block;font-size:.8rem;color:var(--muted);margin:11px 0 4px;}
+input,select{width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:inherit;font-size:.92rem;}
+.draft{font-size:.76rem;color:var(--green);margin-top:8px;min-height:1.2em;display:flex;align-items:center;gap:5px;}
+.btn{margin-top:16px;width:100%;padding:12px;border:none;border-radius:9px;background:var(--saffron);color:#1c1b19;font-weight:600;font-family:inherit;font-size:.92rem;cursor:pointer;}
+.btn:disabled{opacity:.55;}
+.status{margin-top:13px;padding:11px;border-radius:9px;font-size:.84rem;display:none;line-height:1.4;}
+.status.show{display:block;}
+.status.ok{background:rgba(19,136,8,.13);color:var(--green);}
+.status.err{background:rgba(185,28,28,.12);color:var(--danger);}
+.status.wait{background:var(--chip);color:var(--text);}
+.fix-list{font-size:.78rem;color:var(--muted);margin:0;padding-left:18px;line-height:1.7;}
+.foot{font-size:.74rem;color:var(--muted);text-align:center;margin-top:12px;}
+</style>
+</head>
+<body>
+<div class="gov-bar"></div>
+<div class="header">
+  <div class="emblem">🏛️</div>
+  <div class="ttl"><b>Census of India 2027 — Concept Demo</b><span>Not the official portal · prototype only</span></div>
+</div>
+
+<div class="wrap">
+  <span class="badge">PROTOTYPE · NOT AFFILIATED WITH GOVT OF INDIA</span>
+  <h1>Self-Enumeration: Current vs. Proposed Fix</h1>
+  <p class="sub">Same mock form, two backends. Toggle below and try submitting.</p>
+
+  <div class="card">
+    <h3>Live server load (simulated)</h3>
+    <div class="meter"><span id="loadLabel">Normal</span><span id="loadNum">—</span></div>
+    <div class="bar"><div class="bar-fill" id="loadBar"></div></div>
+  </div>
+
+  <div class="toggle-row">
+    <button class="toggle-btn active" id="btnCurrent">Current System</button>
+    <button class="toggle-btn" id="btnFix">Our Fix</button>
+  </div>
+
+  <div class="card">
+    <div class="progress-steps">
+      <i class="done"></i><i class="done"></i><i id="s3"></i><i id="s4"></i>
+    </div>
+    <label>Full name (as per household record)</label>
+    <input id="fName" placeholder="e.g. Asha Devi">
+    <label>Age</label>
+    <input id="fAge" type="number" placeholder="e.g. 34">
+    <label>Mobile number (for OTP)</label>
+    <input id="fMobile" placeholder="10-digit number">
+    <label>State</label>
+    <select id="fState">
+      <option>Uttar Pradesh</option><option>West Bengal</option><option>Uttarakhand</option><option>Punjab</option><option>Goa</option>
+    </select>
+    <div class="draft" id="draftMsg"></div>
+    <button class="btn" id="submitBtn">Submit Census Form</button>
+    <div class="status" id="statusBox"></div>
+  </div>
+
+  <div class="card" id="fixCard" style="display:none;">
+    <h3>What "Our Fix" adds, underneath this form</h3>
+    <ul class="fix-list">
+      <li>Autosave to local storage on every keystroke — a crash never loses your answers</li>
+      <li>Queueing instead of timeouts — you get a position + wait time, not a blank error page</li>
+      <li>OTP retry with backoff — no repeated "OTP not received" dead ends</li>
+      <li>Resume-from-step — reopening the form jumps back to where you left off, not step 1</li>
+    </ul>
+  </div>
+
+  <p class="foot">Built to demonstrate the fix, using only publicly reported form fields and complaints — not the real portal's code or design.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let mode='current', load=42;
+
+setInterval(()=>{
+  load += Math.floor(Math.random()*9)-3;
+  load = Math.max(20, Math.min(100, load));
+  $('loadNum').textContent = (load*1200).toLocaleString()+' concurrent users';
+  $('loadBar').style.width = load+'%';
+  $('loadLabel').textContent = load>75 ? 'Overloaded' : load>50 ? 'Busy' : 'Normal';
+  $('loadBar').style.background = load>75 ? 'var(--danger)' : 'var(--saffron)';
+},900);
+
+const KEY='census_demo_draft_v2';
+function saveDraft(){
+  const d={name:$('fName').value, age:$('fAge').value, mobile:$('fMobile').value, state:$('fState').value};
+  localStorage.setItem(KEY, JSON.stringify(d));
+  if(mode==='fix'){
+    $('draftMsg').textContent='✓ Autosaved locally — safe even if the connection drops';
+    $('s3').classList.add('done');
+  }
+}
+function restoreDraft(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY));
+    if(d && mode==='fix'){
+      $('fName').value=d.name||''; $('fAge').value=d.age||'';
+      $('fMobile').value=d.mobile||''; $('fState').value=d.state||$('fState').value;
+      $('draftMsg').textContent='↺ Resumed from your last saved step';
+    }
+  }catch(e){}
+}
+['input','change'].forEach(ev=>{
+  ['fName','fAge','fMobile','fState'].forEach(id=>$(id).addEventListener(ev, saveDraft));
+});
+
+$('btnCurrent').onclick=()=>{
+  mode='current'; $('btnCurrent').classList.add('active'); $('btnFix').classList.remove('active');
+  $('fixCard').style.display='none'; $('draftMsg').textContent='';
+};
+$('btnFix').onclick=()=>{
+  mode='fix'; $('btnFix').classList.add('active'); $('btnCurrent').classList.remove('active');
+  $('fixCard').style.display='block'; restoreDraft();
+};
+
+function showStatus(cls, html){
+  const box=$('statusBox'); box.className='status show '+cls; box.innerHTML=html;
+}
+
+$('submitBtn').onclick=()=>{
+  if(!$('fName').value){ showStatus('err','Please enter a name first.'); return; }
+  $('submitBtn').disabled=true;
+  if(mode==='current'){
+    showStatus('wait','Connecting to server…');
+    setTimeout(()=>{
+      const fail = load>60 || Math.random()<0.45;
+      if(fail){
+        showStatus('err','⚠️ Server timed out. OTP never arrived and your form data has been lost — please start again from Step 1.');
+        localStorage.removeItem(KEY);
+        $('fName').value=''; $('fAge').value=''; $('fMobile').value='';
+      } else {
+        showStatus('ok','✓ Submitted (you got lucky this time — load was low).');
+      }
+      $('submitBtn').disabled=false;
+    }, 1300);
+  } else {
+    $('s4').classList.add('done');
+    let pos = Math.max(3, Math.floor(load/4));
+    showStatus('wait', `You're #${pos} in queue — your draft is saved, this tab can be closed and reopened safely.`);
+    const timer=setInterval(()=>{
+      pos--;
+      if(pos<=0){
+        clearInterval(timer);
+        showStatus('ok','✓ Submitted successfully. Nothing was lost, no crash, no repeated OTP.');
+        $('submitBtn').disabled=false;
+      } else {
+        showStatus('wait', `You're #${pos} in queue — your draft is saved, this tab can be closed and reopened safely.`);
+      }
+    },500);
+  }
+};
+</script>
+</body>
+</html>
